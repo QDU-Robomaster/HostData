@@ -31,7 +31,9 @@ depends:
  *        CMD.
  *
  * @note 线程上下文使用（禁止从 ISR 回调），内部通过 mutex_ 保护缓存并通过
- *       100 ms 周期定时器对各通道独立超时清零；遵守 HostData::mutex_ -> CMD::mutex_
+ *       100 ms 周期定时器对各通道独立超时清零（安静断流名义清零窗口为
+ *       (timeout_ms, timeout_ms + 100] ms）；仅支持随固件运行期常驻的对象
+ *       （析构不注销 Timer/Topic 回调）；遵守 HostData::mutex_ -> CMD::mutex_
  *       单向锁序。
  */
 class HostData
@@ -176,8 +178,8 @@ class HostData
     host_fire_notify_tp_.RegisterCallback(fire_callback);
 
     timer_ = LibXR::Timer::CreateTask(TimeoutCheck, this, 100U);
-    LibXR::Timer::Add(timer_);
     LibXR::Timer::Start(timer_);
+    LibXR::Timer::Add(timer_);
   }
 
   /**
